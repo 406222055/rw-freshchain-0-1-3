@@ -34,7 +34,7 @@
       "unit": "份",
       "purchasePrice": 6.8,
       "salePrice": 9.9,
-      "stock": 118,
+      "stock": 116,
       "minStock": 30,
       "status": "active"
     },
@@ -93,12 +93,59 @@
   ],
   "orders": [
     {
+      "id": 4,
+      "orderNo": "FC202606150004",
+      "leaderId": 2,
+      "customerName": "刘先生",
+      "customerPhone": "13700030004",
+      "pickupTime": "昨日 18:00-20:00",
+      "pickupCode": "921753",
+      "status": "已取消",
+      "totalAmount": 32.8,
+      "createdAt": "2026-06-14T10:00:00.000Z",
+      "items": [
+        {
+          "productId": 2,
+          "quantity": 2,
+          "unitPrice": 6.9,
+          "subtotal": 13.8
+        },
+        {
+          "productId": 4,
+          "quantity": 1,
+          "unitPrice": 39.9,
+          "subtotal": 19.0
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "orderNo": "FC202606150003",
+      "leaderId": 1,
+      "customerName": "王女士",
+      "customerPhone": "13700030003",
+      "pickupTime": "今日 19:00-21:00",
+      "pickupCode": "172818",
+      "status": "待分拣",
+      "totalAmount": 19.8,
+      "createdAt": "2026-06-15T02:25:58.682Z",
+      "items": [
+        {
+          "productId": 1,
+          "quantity": 2,
+          "unitPrice": 9.9,
+          "subtotal": 19.8
+        }
+      ]
+    },
+    {
       "id": 1,
       "orderNo": "FC202606150001",
       "leaderId": 1,
       "customerName": "陈女士",
       "customerPhone": "13700030001",
       "pickupTime": "明日 18:00-20:00",
+      "pickupCode": "382917",
       "status": "待分拣",
       "totalAmount": 45.7,
       "createdAt": "2026-06-15T09:00:00.000Z",
@@ -124,6 +171,7 @@
       "customerName": "赵先生",
       "customerPhone": "13700030002",
       "pickupTime": "明日 17:00-19:00",
+      "pickupCode": "561048",
       "status": "配送中",
       "totalAmount": 46.8,
       "createdAt": "2026-06-15T10:20:00.000Z",

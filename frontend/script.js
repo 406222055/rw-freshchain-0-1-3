@@ -153,13 +153,20 @@ function renderOrders() {
   $('#orderList').innerHTML = state.orders.length
     ? state.orders
         .map(
-          order => `
+          order => {
+            const pickupCodeDisplay = order.pickupCode
+              ? order.status === '已取消'
+                ? `<span class="pickup-code expired">取件码：${order.pickupCode}（已失效）</span>`
+                : `<span class="pickup-code">取件码：<strong>${order.pickupCode}</strong></span>`
+              : '';
+            return `
             <article class="order-card">
               <div class="order-top">
                 <div>
                   <h3>${order.orderNo}</h3>
                   <p>${order.customerName}｜${order.customerPhone}</p>
                   <p>${order.leaderName} · ${order.community}｜${order.pickupTime}</p>
+                  ${pickupCodeDisplay ? `<p class="pickup-line">${pickupCodeDisplay}</p>` : ''}
                 </div>
                 <div class="order-total">${money(order.totalAmount)}</div>
               </div>
@@ -172,9 +179,10 @@ function renderOrders() {
                 <span class="pill ${statusTone[order.status] || ''}">${order.status}</span>
                 <span class="pill">${order.address}</span>
               </div>
-              <button data-advance="${order.id}" ${order.status === '已签收' ? 'disabled' : ''}>推进状态</button>
+              <button data-advance="${order.id}" ${order.status === '已签收' || order.status === '已取消' ? 'disabled' : ''}>推进状态</button>
             </article>
-          `
+          `;
+          }
         )
         .join('')
     : '<div class="empty">暂无订单</div>';

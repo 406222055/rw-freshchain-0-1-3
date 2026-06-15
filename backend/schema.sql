@@ -43,6 +43,7 @@ CREATE TABLE orders (
   customer_name VARCHAR(80) NOT NULL,
   customer_phone VARCHAR(30) NOT NULL,
   pickup_time VARCHAR(80) NOT NULL,
+  pickup_code VARCHAR(10) NOT NULL UNIQUE,
   status VARCHAR(30) NOT NULL DEFAULT '待分拣',
   total_amount DECIMAL(10, 2) NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

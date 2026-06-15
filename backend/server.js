@@ -9,6 +9,31 @@ const FRONTEND_DIR = path.join(__dirname, '..', 'frontend');
 
 const STATUS_FLOW = ['待分拣', '已分拣', '配送中', '已签收'];
 
+function generatePickupCode(data, customerPhone) {
+  const usedCodes = new Set();
+  data.orders.forEach(order => {
+    if (order.pickupCode) {
+      usedCodes.add(order.pickupCode);
+    }
+    if (order.customerPhone === customerPhone && order.pickupCode && order.status !== '已取消') {
+      usedCodes.add(order.pickupCode);
+    }
+  });
+
+  let code;
+  let attempts = 0;
+  do {
+    code = String(Math.floor(100000 + Math.random() * 900000));
+    attempts++;
+  } while (usedCodes.has(code) && attempts < 100);
+
+  if (attempts >= 100) {
+    throw new Error('取件码生成失败，请稍后重试');
+  }
+
+  return code;
+}
+
 function readData() {
   return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
 }
@@ -245,14 +270,17 @@ function createOrder(data, payload) {
     subtotal: Number((item.quantity * item.unitPrice).toFixed(2))
   }));
   const totalAmount = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const customerPhone = String(payload.customerPhone).trim();
+  const pickupCode = generatePickupCode(data, customerPhone);
   const id = nextId(data.orders);
   const order = {
     id,
     orderNo: `FC${new Date().toISOString().slice(0, 10).replace(/-/g, '')}${String(id).padStart(4, '0')}`,
     leaderId,
     customerName: String(payload.customerName).trim(),
-    customerPhone: String(payload.customerPhone).trim(),
+    customerPhone,
     pickupTime: String(payload.pickupTime).trim(),
+    pickupCode,
     status: '待分拣',
     totalAmount: Number(totalAmount.toFixed(2)),
     createdAt: new Date().toISOString(),
