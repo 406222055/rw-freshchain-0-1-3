@@ -16,6 +16,7 @@
         <button class="tab is-active" data-view="dashboard">总览</button>
         <button class="tab" data-view="products">商品</button>
         <button class="tab" data-view="orders">订单</button>
+        <button class="tab" data-view="leaderPickup">团长自提</button>
         <button class="tab" data-view="partners">档案</button>
       </nav>
     </header>
@@ -116,6 +117,40 @@
         </div>
       </section>
 
+      <section id="leaderPickup" class="view">
+        <div class="layout form-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>团长登录</h2>
+              <span>选择团长查看自提订单</span>
+            </div>
+            <form id="leaderLoginForm" class="form">
+              <label>选择团长<select name="leaderId" id="leaderSelect" required></select></label>
+              <button type="submit">查看自提订单</button>
+            </form>
+            <div id="leaderInfo" class="leader-info hidden">
+              <h3 id="currentLeaderName"></h3>
+              <p id="currentLeaderCommunity"></p>
+              <p id="currentLeaderAddress"></p>
+            </div>
+          </section>
+
+          <section class="panel wide">
+            <div class="panel-head">
+              <h2>自提订单</h2>
+              <span>核对取件码完成签收</span>
+            </div>
+            <div class="pickup-search">
+              <input type="text" id="pickupCodeSearch" placeholder="输入取件码快速查找..." />
+              <button id="searchPickupBtn" class="secondary">查询</button>
+            </div>
+            <div class="stack" id="pickupOrderList">
+              <div class="empty">请先选择团长</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <section id="partners" class="view">
         <div class="layout two">
           <section class="panel">
@@ -166,6 +201,19 @@
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="modal" id="orderDetailModal" role="dialog" aria-modal="true" aria-labelledby="orderDetailTitle">
+      <div class="modal-backdrop" data-close-modal></div>
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="orderDetailTitle">订单详情</h2>
+          <button class="modal-close" data-close-modal aria-label="关闭">&times;</button>
+        </div>
+        <div class="modal-body" id="orderDetailBody">
+        </div>
+      </div>
+    </div>
+
     <script src="./script.js"></script>
   </body>
 </html>

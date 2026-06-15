@@ -4,7 +4,9 @@ const state = {
   leaders: [],
   orders: [],
   summary: {},
-  pickingList: []
+  pickingList: [],
+  currentLeader: null,
+  pickupOrders: []
 };
 
 const statusTone = {
@@ -16,6 +18,15 @@ const statusTone = {
 };
 
 const money = value => `¥${Number(value || 0).toFixed(2)}`;
+
+function renderPickupCode(pickupCode, status) {
+  if (!pickupCode) return '';
+  const isExpired = status === '已取消';
+  if (isExpired) {
+    return `<span class="pickup-code expired">取件码：${pickupCode}（已失效）</span>`;
+  }
+  return `<span class="pickup-code">取件码：<strong>${pickupCode}</strong></span>`;
+}
 
 function $(selector, root = document) {
   return root.querySelector(selector);
@@ -154,16 +165,12 @@ function renderOrders() {
     ? state.orders
         .map(
           order => {
-            const pickupCodeDisplay = order.pickupCode
-              ? order.status === '已取消'
-                ? `<span class="pickup-code expired">取件码：${order.pickupCode}（已失效）</span>`
-                : `<span class="pickup-code">取件码：<strong>${order.pickupCode}</strong></span>`
-              : '';
+            const pickupCodeDisplay = renderPickupCode(order.pickupCode, order.status);
             return `
-            <article class="order-card">
+            <article class="order-card" data-order-id="${order.id}">
               <div class="order-top">
                 <div>
-                  <h3>${order.orderNo}</h3>
+                  <h3 class="order-no-link">${order.orderNo}</h3>
                   <p>${order.customerName}｜${order.customerPhone}</p>
                   <p>${order.leaderName} · ${order.community}｜${order.pickupTime}</p>
                   ${pickupCodeDisplay ? `<p class="pickup-line">${pickupCodeDisplay}</p>` : ''}
@@ -179,7 +186,10 @@ function renderOrders() {
                 <span class="pill ${statusTone[order.status] || ''}">${order.status}</span>
                 <span class="pill">${order.address}</span>
               </div>
-              <button data-advance="${order.id}" ${order.status === '已签收' || order.status === '已取消' ? 'disabled' : ''}>推进状态</button>
+              <div class="order-actions">
+                <button class="secondary" data-view-detail="${order.id}">查看详情</button>
+                <button data-advance="${order.id}" ${order.status === '已签收' || order.status === '已取消' ? 'disabled' : ''}>推进状态</button>
+              </div>
             </article>
           `;
           }
@@ -210,6 +220,150 @@ function renderPartners() {
       `
     )
     .join('');
+}
+
+function renderLeaderSelect() {
+  const leaderOptions = state.leaders
+    .map(item => `<option value="${item.id}">${item.name}｜${item.community}</option>`)
+    .join('');
+  $('#leaderSelect').innerHTML = leaderOptions;
+}
+
+function renderPickupOrders() {
+  const orders = state.pickupOrders;
+  $('#pickupOrderList').innerHTML = orders.length
+    ? orders
+        .map(
+          order => {
+            const pickupCodeDisplay = renderPickupCode(order.pickupCode, order.status);
+            const canPickup = order.status !== '已取消' && order.status !== '已签收';
+            return `
+            <article class="order-card pickup-card">
+              <div class="order-top">
+                <div>
+                  <h3>${order.orderNo}</h3>
+                  <p>${order.customerName}｜${order.customerPhone}</p>
+                  <p>提货时间：${order.pickupTime}</p>
+                </div>
+                <div class="order-total">${money(order.totalAmount)}</div>
+              </div>
+              <div class="pickup-code-large">
+                ${pickupCodeDisplay}
+              </div>
+              <div class="order-lines">
+                ${order.items
+                  .map(item => `<span>${item.productName} × ${item.quantity} ${item.unit}，小计 ${money(item.subtotal)}</span>`)
+                  .join('')}
+              </div>
+              <div class="meta">
+                <span class="pill ${statusTone[order.status] || ''}">${order.status}</span>
+              </div>
+              <button data-advance-pickup="${order.id}" ${!canPickup ? 'disabled' : ''}>
+                ${order.status === '已签收' ? '已签收' : order.status === '已取消' ? '已取消' : '确认签收'}
+              </button>
+            </article>
+          `;
+          }
+        )
+        .join('')
+    : '<div class="empty">暂无自提订单</div>';
+}
+
+function showOrderDetail(orderId) {
+  const order = state.orders.find(item => item.id === Number(orderId)) ||
+                state.pickupOrders.find(item => item.id === Number(orderId));
+  if (!order) {
+    toast('订单不存在');
+    return;
+  }
+
+  const pickupCodeDisplay = renderPickupCode(order.pickupCode, order.status);
+
+  $('#orderDetailTitle').textContent = `订单详情 - ${order.orderNo}`;
+  $('#orderDetailBody').innerHTML = `
+    <div class="detail-section">
+      <h3>基本信息</h3>
+      <div class="detail-grid">
+        <div>
+          <label>订单号</label>
+          <p>${order.orderNo}</p>
+        </div>
+        <div>
+          <label>订单状态</label>
+          <p><span class="pill ${statusTone[order.status] || ''}">${order.status}</span></p>
+        </div>
+        <div>
+          <label>客户姓名</label>
+          <p>${order.customerName}</p>
+        </div>
+        <div>
+          <label>客户电话</label>
+          <p>${order.customerPhone}</p>
+        </div>
+        <div>
+          <label>团长</label>
+          <p>${order.leaderName}</p>
+        </div>
+        <div>
+          <label>自提点</label>
+          <p>${order.community} - ${order.address}</p>
+        </div>
+        <div>
+          <label>提货时间</label>
+          <p>${order.pickupTime}</p>
+        </div>
+        <div>
+          <label>下单时间</label>
+          <p>${order.createdAt || '未知'}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3>取件码</h3>
+      <div class="pickup-detail-code">
+        ${pickupCodeDisplay || '<span class="muted">暂无取件码</span>'}
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3>商品明细</h3>
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th>商品名称</th>
+            <th>数量</th>
+            <th>单价</th>
+            <th>小计</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${order.items
+            .map(item => `
+              <tr>
+                <td>${item.productName}</td>
+                <td>${item.quantity} ${item.unit}</td>
+                <td>${money(item.price || item.subtotal / item.quantity)}</td>
+                <td>${money(item.subtotal)}</td>
+              </tr>
+            `)
+            .join('')}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="3">合计</td>
+            <td><strong>${money(order.totalAmount)}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `;
+
+  $('#orderDetailModal').classList.add('is-open');
+}
+
+function hideOrderDetail() {
+  $('#orderDetailModal').classList.remove('is-open');
 }
 
 function addOrderItem() {
@@ -244,6 +398,8 @@ function render() {
   renderProducts();
   renderOrders();
   renderPartners();
+  renderLeaderSelect();
+  renderPickupOrders();
 }
 
 function bindTabs() {
@@ -327,12 +483,19 @@ function bindForms() {
   $('#addItem').addEventListener('click', addOrderItem);
 
   $('#orderList').addEventListener('click', async event => {
-    const id = event.target.dataset.advance;
-    if (!id) {
+    const advanceId = event.target.dataset.advance;
+    const detailId = event.target.dataset.viewDetail;
+
+    if (detailId) {
+      showOrderDetail(detailId);
+      return;
+    }
+
+    if (!advanceId) {
       return;
     }
     try {
-      await request(`/api/orders/${id}/advance`, { method: 'PATCH' });
+      await request(`/api/orders/${advanceId}/advance`, { method: 'PATCH' });
       await loadData();
       toast('订单状态已更新');
     } catch (error) {
@@ -341,9 +504,126 @@ function bindForms() {
   });
 }
 
+function bindModal() {
+  $all('[data-close-modal]').forEach(item => {
+    item.addEventListener('click', hideOrderDetail);
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      hideOrderDetail();
+    }
+  });
+}
+
+function bindLeaderPickup() {
+  $('#leaderLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const leaderId = Number($('#leaderSelect').value);
+    try {
+      const data = await request(`/api/leaders/${leaderId}/orders`);
+      state.currentLeader = data.leader;
+      state.pickupOrders = data.orders;
+
+      $('#leaderInfo').classList.remove('hidden');
+      $('#currentLeaderName').textContent = data.leader.name;
+      $('#currentLeaderCommunity').textContent = data.leader.community;
+      $('#currentLeaderAddress').textContent = data.leader.address;
+
+      renderPickupOrders();
+      toast('已加载团长订单');
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+
+  $('#searchPickupBtn').addEventListener('click', () => {
+    const code = $('#pickupCodeSearch').value.trim();
+    if (!code) {
+      renderPickupOrders();
+      return;
+    }
+    const filtered = state.pickupOrders.filter(order =>
+      order.pickupCode && order.pickupCode.includes(code)
+    );
+    if (filtered.length === 0) {
+      toast('未找到匹配的取件码');
+    }
+    renderFilteredPickupOrders(filtered);
+  });
+
+  $('#pickupCodeSearch').addEventListener('keypress', event => {
+    if (event.key === 'Enter') {
+      $('#searchPickupBtn').click();
+    }
+  });
+
+  $('#pickupOrderList').addEventListener('click', async event => {
+    const id = event.target.dataset.advancePickup;
+    if (!id) {
+      return;
+    }
+    try {
+      await request(`/api/orders/${id}/advance`, { method: 'PATCH' });
+      const leaderId = state.currentLeader?.id;
+      if (leaderId) {
+        const data = await request(`/api/leaders/${leaderId}/orders`);
+        state.pickupOrders = data.orders;
+        renderPickupOrders();
+      }
+      await loadData();
+      toast('订单已签收');
+    } catch (error) {
+      toast(error.message);
+    }
+  });
+}
+
+function renderFilteredPickupOrders(filtered) {
+  const orders = filtered;
+  $('#pickupOrderList').innerHTML = orders.length
+    ? orders
+        .map(
+          order => {
+            const pickupCodeDisplay = renderPickupCode(order.pickupCode, order.status);
+            const canPickup = order.status !== '已取消' && order.status !== '已签收';
+            return `
+            <article class="order-card pickup-card">
+              <div class="order-top">
+                <div>
+                  <h3>${order.orderNo}</h3>
+                  <p>${order.customerName}｜${order.customerPhone}</p>
+                  <p>提货时间：${order.pickupTime}</p>
+                </div>
+                <div class="order-total">${money(order.totalAmount)}</div>
+              </div>
+              <div class="pickup-code-large">
+                ${pickupCodeDisplay}
+              </div>
+              <div class="order-lines">
+                ${order.items
+                  .map(item => `<span>${item.productName} × ${item.quantity} ${item.unit}，小计 ${money(item.subtotal)}</span>`)
+                  .join('')}
+              </div>
+              <div class="meta">
+                <span class="pill ${statusTone[order.status] || ''}">${order.status}</span>
+              </div>
+              <button data-advance-pickup="${order.id}" ${!canPickup ? 'disabled' : ''}>
+                ${order.status === '已签收' ? '已签收' : order.status === '已取消' ? '已取消' : '确认签收'}
+              </button>
+            </article>
+          `;
+          }
+        )
+        .join('')
+    : '<div class="empty">未找到匹配的订单</div>';
+}
+
 async function init() {
   bindTabs();
   bindForms();
+  bindModal();
+  bindLeaderPickup();
   addOrderItem();
   await loadData();
 }

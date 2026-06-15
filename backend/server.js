@@ -381,11 +381,40 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
+    const orderDetailMatch = pathname.match(/^\/api\/orders\/(\d+)$/);
+    if (req.method === 'GET' && orderDetailMatch) {
+      const order = data.orders.find(item => item.id === Number(orderDetailMatch[1]));
+      if (!order) {
+        sendError(res, 404, '订单不存在');
+        return;
+      }
+      sendJson(res, 200, enrichOrder(order, data));
+      return;
+    }
+
     const advanceMatch = pathname.match(/^\/api\/orders\/(\d+)\/advance$/);
     if (req.method === 'PATCH' && advanceMatch) {
       const order = advanceOrder(data, Number(advanceMatch[1]));
       writeData(data);
       sendJson(res, 200, order);
+      return;
+    }
+
+    const leaderOrdersMatch = pathname.match(/^\/api\/leaders\/(\d+)\/orders$/);
+    if (req.method === 'GET' && leaderOrdersMatch) {
+      const leaderId = Number(leaderOrdersMatch[1]);
+      const leader = data.leaders.find(item => item.id === leaderId);
+      if (!leader) {
+        sendError(res, 404, '团长不存在');
+        return;
+      }
+      const orders = data.orders
+        .filter(order => order.leaderId === leaderId)
+        .map(order => enrichOrder(order, data));
+      sendJson(res, 200, {
+        leader,
+        orders
+      });
       return;
     }
 
